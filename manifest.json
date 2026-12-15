@@ -1,0 +1,19 @@
+{
+  "name": "Buku Kas & Pencatatan Keuangan",
+  "short_name": "Buku Kas",
+  "description": "Aplikasi pencatatan buku kas offline-first dengan arsip struk ATM otomatis.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f8fafc",
+  "theme_color": "#4f46e5",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
