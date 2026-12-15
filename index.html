@@ -1,0 +1,1509 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Buku Kas & Pencatatan Keuangan</title>
+
+  <!-- PWA Meta & Manifest -->
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Bootstrap Icons -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <!-- Flatpickr -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+  <!-- Tesseract.js v5 (OCR Struk ATM) -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <!-- PDF.js (Struk PDF) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Custom Scrollbar Desktop Table */
+    .table-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .table-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 9999px; }
+    .table-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .table-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    /* Print / Export PDF Styling */
+    @media print {
+      body { background: #ffffff !important; color: #000000 !important; }
+      .no-print { display: none !important; }
+      #printArea { display: block !important; }
+      .table-scroll { max-height: none !important; overflow: visible !important; }
+      table { width: 100% !important; border-collapse: collapse !important; font-size: 11px !important; }
+      th, td { border: 1px solid #cbd5e1 !important; padding: 6px 8px !important; }
+      thead th { background: #1e293b !important; color: #ffffff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-20 md:pb-8">
+
+  <!-- ==================== LOGIN SCREEN ==================== -->
+  <section id="loginView" class="min-h-screen flex items-center justify-center p-4 bg-slate-50">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-xl border border-slate-100 p-7 sm:p-9">
+      <div class="flex flex-col items-center text-center mb-7">
+        <div class="w-14 h-14 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-200 mb-4">
+          <i class="bi bi-wallet2 text-2xl"></i>
+        </div>
+        <h1 class="text-2xl font-extrabold text-slate-900">Buku Kas Keuangan</h1>
+        <p class="text-sm text-slate-500 mt-1">Silakan masuk untuk mengelola & melihat rekapitulasi</p>
+      </div>
+
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Username</label>
+          <div class="relative">
+            <i class="bi bi-person absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input id="loginUsername" type="text" required autocomplete="username" placeholder="Masukkan username"
+              class="w-full pl-10 pr-4 py-3 text-base rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Password</label>
+          <div class="relative">
+            <i class="bi bi-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="Masukkan password"
+              class="w-full pl-10 pr-4 py-3 text-base rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition" />
+          </div>
+        </div>
+
+        <div id="loginError" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2.5"></div>
+
+        <button id="btnLogin" type="submit"
+          class="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold text-sm shadow-lg shadow-indigo-200 transition flex items-center justify-center gap-2">
+          <span>Masuk ke Aplikasi</span>
+          <i class="bi bi-arrow-right"></i>
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ==================== MAIN APP ==================== -->
+  <div id="appView" class="hidden">
+
+    <!-- Top Header -->
+    <header class="no-print sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+            <i class="bi bi-journal-check text-lg"></i>
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">Buku Kas Keuangan</h1>
+            <p class="text-xs text-slate-500">
+              <span id="userFullName">-</span> • <span id="userRoleBadge" class="font-semibold text-indigo-600">-</span>
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <!-- Status Online / Offline -->
+          <span id="netStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Online
+          </span>
+
+          <!-- Tombol Sinkronisasi Offline -->
+          <button id="btnSyncOffline" onclick="syncPendingQueue(true)"
+            class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition">
+            <i class="bi bi-cloud-arrow-up"></i>
+            <span>Sinkronkan (<span id="pendingCountBadge">0</span>)</span>
+          </button>
+
+          <!-- Tombol Install PWA (jika tersedia) -->
+          <button id="btnInstallPwa" onclick="installPwa()"
+            class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition">
+            <i class="bi bi-download"></i>
+            <span class="hidden sm:inline">Instal</span>
+          </button>
+
+          <!-- Tombol Logout -->
+          <button onclick="logoutUser()"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">
+            <i class="bi bi-box-arrow-right"></i>
+            <span class="hidden sm:inline">Logout</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+      <!-- Filter & Toolbar -->
+      <div class="no-print bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+        <div class="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+          <div class="flex items-center gap-2 flex-1 sm:flex-initial">
+            <label class="text-xs font-bold text-slate-500">Tahun</label>
+            <select id="selectYear" onchange="onFilterChange()"
+              class="flex-1 sm:w-28 px-3 py-2 text-base sm:text-sm font-bold rounded-xl border border-slate-200 bg-slate-50 focus:border-indigo-500 outline-none"></select>
+          </div>
+          <div class="flex items-center gap-2 flex-1 sm:flex-initial">
+            <label class="text-xs font-bold text-slate-500">Bulan</label>
+            <select id="selectMonth" onchange="onFilterChange()"
+              class="flex-1 sm:w-44 px-3 py-2 text-base sm:text-sm font-semibold rounded-xl border border-slate-200 bg-slate-50 focus:border-indigo-500 outline-none">
+              <option value="ALL">Semua Bulan</option>
+              <option value="01">Januari</option>
+              <option value="02">Februari</option>
+              <option value="03">Maret</option>
+              <option value="04">April</option>
+              <option value="05">Mei</option>
+              <option value="06">Juni</option>
+              <option value="07">Juli</option>
+              <option value="08">Agustus</option>
+              <option value="09">September</option>
+              <option value="10">Oktober</option>
+              <option value="11">November</option>
+              <option value="12">Desember</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+          <button id="btnTutupBuku" onclick="confirmTutupBuku()"
+            class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-900 text-white transition">
+            <i class="bi bi-journal-arrow-up"></i>
+            <span>Tutup Buku</span>
+          </button>
+          <button onclick="printPdf()"
+            class="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition">
+            <i class="bi bi-printer"></i>
+            <span>Cetak PDF</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Summary Cards (Mobile: Hero Saldo di atas; Desktop: 4 kolom) -->
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <!-- Hero Sisa Saldo (Urutan 1 di Mobile, 4 di Desktop) -->
+        <div class="col-span-2 lg:col-span-1 order-1 lg:order-4 rounded-2xl bg-gradient-to-br from-indigo-600 to-indigo-700 text-white p-4 sm:p-5 shadow-md shadow-indigo-200">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-100">Sisa Saldo Akhir</span>
+            <span class="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center">
+              <i class="bi bi-safe2"></i>
+            </span>
+          </div>
+          <div id="sumSaldoAkhir" class="text-2xl sm:text-2xl font-extrabold mt-2">Rp 0</div>
+          <p id="sumSaldoNote" class="text-[11px] text-indigo-100 mt-1">Saldo berjalan tahun ini</p>
+        </div>
+
+        <!-- Pemasukan -->
+        <div class="order-2 lg:order-1 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Pemasukan (Input)</span>
+            <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-xs">
+              <i class="bi bi-arrow-down-left"></i>
+            </span>
+          </div>
+          <div id="sumInput" class="text-base sm:text-xl font-extrabold text-emerald-600 mt-2">Rp 0</div>
+          <p class="text-[11px] text-slate-400 mt-0.5 hidden sm:block">Periode terpilih (Otomatis)</p>
+        </div>
+
+        <!-- Pengeluaran -->
+        <div class="order-3 lg:order-2 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Pengeluaran (Out Put)</span>
+            <span class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center text-xs">
+              <i class="bi bi-arrow-up-right"></i>
+            </span>
+          </div>
+          <div id="sumOutput" class="text-base sm:text-xl font-extrabold text-rose-600 mt-2">Rp 0</div>
+          <p class="text-[11px] text-slate-400 mt-0.5 hidden sm:block">Periode terpilih</p>
+        </div>
+
+        <!-- Selisih -->
+        <div class="col-span-2 lg:col-span-1 order-4 lg:order-3 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Selisih Periode Ini</span>
+            <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center text-xs">
+              <i class="bi bi-graph-up-arrow"></i>
+            </span>
+          </div>
+          <div id="sumSelisih" class="text-base sm:text-xl font-extrabold text-slate-800 mt-2">Rp 0</div>
+          <p class="text-[11px] text-slate-400 mt-0.5 hidden sm:block">Input dikurangi Out Put</p>
+        </div>
+      </section>
+
+      <!-- Workspace Grid: Form Catat + Riwayat -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- FORM CATAT TRANSAKSI (Kiri di Desktop, Tab 'Catat' di Mobile) -->
+        <section id="secForm" class="no-print lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h2 id="formTitle" class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <i class="bi bi-plus-circle-fill text-indigo-600"></i>
+              <span>Catat Transaksi Baru</span>
+            </h2>
+            <button id="btnCancelEdit" onclick="resetForm()" class="hidden text-xs font-bold text-rose-600 hover:underline">
+              Batal Edit
+            </button>
+          </div>
+
+          <!-- Box Scan Struk ATM -->
+          <div id="ocrBox" class="mb-4 p-3.5 rounded-2xl bg-indigo-50/70 border border-dashed border-indigo-300">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-extrabold text-indigo-950">Scan Struk ATM Otomatis</div>
+                <div class="text-[11px] text-indigo-700/80">Foto/PDF dibaca & diarsip (150–300 KB)</div>
+              </div>
+              <label for="inputStrukFile"
+                class="cursor-pointer shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition">
+                <i class="bi bi-camera"></i>
+                <span>Pilih Struk</span>
+              </label>
+              <input id="inputStrukFile" type="file" accept="image/*,application/pdf" class="hidden" onchange="handleStrukUpload(event)" />
+            </div>
+
+            <div id="ocrPreviewWrap" class="hidden mt-3 pt-3 border-t border-indigo-200/70 flex items-center gap-3">
+              <img id="ocrThumb" src="" alt="Preview Struk" class="w-12 h-12 rounded-lg object-cover border border-indigo-200 bg-white" />
+              <div class="flex-1 min-w-0">
+                <div id="ocrStatusText" class="text-xs font-bold text-indigo-900 truncate">Memproses struk...</div>
+                <div id="ocrSizeText" class="text-[11px] text-indigo-600"></div>
+              </div>
+              <button type="button" onclick="clearStrukUpload()" class="text-rose-500 hover:text-rose-700 p-1">
+                <i class="bi bi-x-lg text-sm"></i>
+              </button>
+            </div>
+          </div>
+
+          <form id="txForm" class="space-y-4">
+            <input type="hidden" id="editRowNumber" value="" />
+
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1.5">TANGGAL (DD-MM-YYYY)</label>
+              <div class="relative">
+                <i class="bi bi-calendar3 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                <input id="inputTanggal" type="text" required placeholder="dd-mm-yyyy"
+                  class="w-full pl-10 pr-4 py-2.5 text-base rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none font-semibold" />
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200">
+              <span class="text-xs font-semibold text-slate-500">Saldo Sebelumnya</span>
+              <span id="displaySaldoSebelumnya" class="text-sm font-extrabold text-slate-900">Rp 0</span>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-rose-600 mb-1.5">PENGELUARAN / OUT PUT (RP)</label>
+              <div class="relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-rose-500">Rp</span>
+                <input id="inputOutput" type="text" inputmode="numeric" placeholder="0" oninput="onNumericInput(this)"
+                  class="w-full pl-10 pr-4 py-2.5 text-base rounded-xl border border-rose-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-100 outline-none font-bold text-slate-900" />
+              </div>
+              <p class="text-[11px] text-slate-400 mt-1">Isi 0 atau kosongkan jika tidak ada pengeluaran.</p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-indigo-700 mb-1.5">SISA SALDO SETELAH PENARIKAN (RP)</label>
+              <div class="relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-indigo-600">Rp</span>
+                <input id="inputSisa" type="text" inputmode="numeric" required placeholder="0" oninput="onNumericInput(this)"
+                  class="w-full pl-10 pr-4 py-2.5 text-base rounded-xl border border-indigo-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none font-bold text-slate-900" />
+              </div>
+            </div>
+
+            <!-- Preview Pemasukan Otomatis -->
+            <div id="autoInputBox" class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase text-emerald-700">Pemasukan Otomatis (Input)</span>
+                <i class="bi bi-calculator text-emerald-600"></i>
+              </div>
+              <div id="previewAutoInput" class="text-xl font-extrabold text-emerald-700 mt-1">Rp 0</div>
+              <p id="autoInputHint" class="text-[11px] text-emerald-700/80 mt-0.5">
+                Dihitung otomatis: Out Put + Sisa Saldo - Saldo Sebelumnya
+              </p>
+            </div>
+
+            <button id="btnSubmitTx" type="submit"
+              class="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold text-sm shadow-lg shadow-indigo-200 transition flex items-center justify-center gap-2">
+              <i class="bi bi-save2"></i>
+              <span id="btnSubmitLabel">Simpan Transaksi</span>
+            </button>
+          </form>
+        </section>
+
+        <!-- RIWAYAT TRANSAKSI (Kanan di Desktop, Tab 'Riwayat' di Mobile) -->
+        <section id="secHistory" class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+          <div id="printArea">
+            <div class="hidden print:block text-center mb-4">
+              <h2 class="text-lg font-extrabold">REKAPITULASI BUKU KAS KEUANGAN</h2>
+              <p id="printSubtitle" class="text-xs text-slate-600"></p>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+              <div>
+                <h2 class="text-base font-extrabold text-slate-900">Riwayat Transaksi</h2>
+                <p id="historySubtitle" class="text-xs text-slate-500">Memuat data...</p>
+              </div>
+              <div class="no-print relative w-full sm:w-64">
+                <i class="bi bi-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                <input id="searchInput" type="text" placeholder="Cari tanggal atau keterangan..." oninput="renderHistory()"
+                  class="w-full pl-9 pr-4 py-2 text-base sm:text-xs rounded-xl border border-slate-200 focus:border-indigo-500 outline-none" />
+              </div>
+            </div>
+
+            <!-- DESKTOP TABLE VIEW (7 Kolom SPJ) -->
+            <div class="hidden md:block table-scroll max-h-[430px] overflow-y-auto rounded-xl border border-slate-200">
+              <table class="w-full text-left border-collapse">
+                <thead class="sticky top-0 z-10 bg-slate-900 text-white text-[11px] uppercase tracking-wider">
+                  <tr>
+                    <th class="px-3 py-3 text-center w-12">NO</th>
+                    <th class="px-3 py-3 w-28">TANGGAL</th>
+                    <th class="px-3 py-3 text-right">INPUT</th>
+                    <th class="px-3 py-3 text-right">OUT PUT</th>
+                    <th class="px-3 py-3 text-right">SISA</th>
+                    <th class="px-3 py-3 min-w-[200px]">KETERANGAN (MAX 50)</th>
+                    <th class="no-print px-3 py-3 text-center w-20">AKSI</th>
+                  </tr>
+                </thead>
+                <tbody id="desktopTableBody" class="divide-y divide-slate-100 text-xs"></tbody>
+              </table>
+            </div>
+
+            <!-- MOBILE CARD VIEW -->
+            <div id="mobileCardList" class="md:hidden space-y-3"></div>
+
+            <div id="emptyHistory" class="hidden py-12 text-center">
+              <i class="bi bi-inbox text-4xl text-slate-300"></i>
+              <p class="text-sm font-semibold text-slate-500 mt-2">Belum ada data transaksi pada periode ini.</p>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- MOBILE BOTTOM NAVIGATION BAR -->
+    <nav class="no-print md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 px-4 py-2 flex items-center justify-around shadow-lg">
+      <button id="navCatat" onclick="switchMobileTab('catat')"
+        class="flex flex-col items-center gap-0.5 px-4 py-1 rounded-xl text-indigo-600 font-bold text-[11px]">
+        <i class="bi bi-plus-circle-fill text-lg"></i>
+        <span>Catat</span>
+      </button>
+      <button id="navRiwayat" onclick="switchMobileTab('riwayat')"
+        class="flex flex-col items-center gap-0.5 px-4 py-1 rounded-xl text-slate-500 font-semibold text-[11px]">
+        <i class="bi bi-list-ul text-lg"></i>
+        <span>Riwayat</span>
+      </button>
+      <button onclick="printPdf()"
+        class="flex flex-col items-center gap-0.5 px-4 py-1 rounded-xl text-slate-500 font-semibold text-[11px]">
+        <i class="bi bi-printer text-lg"></i>
+        <span>Cetak PDF</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==================== CUSTOM CONFIRM MODAL ==================== -->
+  <div id="modalConfirm" class="no-print hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-white rounded-2xl shadow-2xl p-6 space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+          <i class="bi bi-exclamation-triangle-fill text-lg"></i>
+        </div>
+        <div>
+          <h3 id="confirmTitle" class="text-base font-extrabold text-slate-900">Konfirmasi</h3>
+          <p id="confirmMessage" class="text-xs text-slate-600 mt-1 leading-relaxed"></p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button id="confirmCancelBtn" type="button"
+          class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">
+          Batal
+        </button>
+        <button id="confirmOkBtn" type="button"
+          class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition">
+          Ya, Lanjutkan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toastBox" class="no-print hidden fixed top-5 right-5 z-50 max-w-xs px-4 py-3 rounded-2xl shadow-xl text-xs font-bold text-white flex items-center gap-2.5 transition-all"></div>
+
+  <script>
+    /* ============================================================
+     * KONFIGURASI API GOOGLE APPS SCRIPT
+     * Ganti dengan URL Web App Deployment Google Apps Script kamu
+     * ============================================================ */
+    const GAS_API_URL = 'PASTE_URL_WEB_APP_GAS_DI_SINI';
+
+    /* ============================================================
+     * STATE & STORAGE KEYS
+     * ============================================================ */
+    const STORAGE_USER = 'bk_pwa_user_v1';
+    const STORAGE_YEARS = 'bk_pwa_years_v1';
+    const STORAGE_CACHE_PREFIX = 'bk_pwa_cache_';
+    const STORAGE_OFFLINE_QUEUE = 'bk_pwa_queue_v1';
+
+    let currentUser = null;
+    let availableYears = [new Date().getFullYear()];
+    let activeYear = new Date().getFullYear();
+    let activeMonth = 'ALL';
+    let transactionsData = [];
+    let lastServerBalance = 0;
+    let compressedReceiptBase64 = '';
+    let fpTanggal = null;
+    let savingKetRows = {};
+    let activeMobileTab = 'catat';
+    let deferredPrompt = null;
+
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    /* ============================================================
+     * SERVICE WORKER & PWA INSTALL
+     * ============================================================ */
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      const btn = document.getElementById('btnInstallPwa');
+      if (btn) btn.classList.remove('hidden'), btn.classList.add('inline-flex');
+    });
+
+    async function installPwa() {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      document.getElementById('btnInstallPwa').classList.add('hidden');
+    }
+
+    /* ============================================================
+     * API WRAPPER (PENGGANTI google.script.run)
+     * ============================================================ */
+    async function apiCall(action, payload = {}) {
+      if (!GAS_API_URL || GAS_API_URL.includes('PASTE_URL_WEB_APP')) {
+        throw new Error('GAS_API_URL belum diisi di file index.html.');
+      }
+      const res = await fetch(GAS_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: action, payload: payload }),
+        redirect: 'follow'
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return await res.json();
+    }
+
+    /* ============================================================
+     * INIT & NETWORK LISTENERS
+     * ============================================================ */
+    document.addEventListener('DOMContentLoaded', () => {
+      initFlatpickr();
+      updateNetworkUI();
+      updatePendingBadge();
+
+      window.addEventListener('online', () => {
+        updateNetworkUI();
+        syncPendingQueue(false);
+      });
+      window.addEventListener('offline', updateNetworkUI);
+
+      const savedUser = localStorage.getItem(STORAGE_USER);
+      if (savedUser) {
+        try {
+          currentUser = JSON.parse(savedUser);
+          enterApp();
+        } catch (e) {
+          localStorage.removeItem(STORAGE_USER);
+        }
+      }
+    });
+
+    function initFlatpickr() {
+      fpTanggal = flatpickr('#inputTanggal', {
+        dateFormat: 'd-m-Y',
+        defaultDate: new Date(),
+        disableMobile: true
+      });
+    }
+
+    function updateNetworkUI() {
+      const badge = document.getElementById('netStatusBadge');
+      if (!badge) return;
+      if (navigator.onLine) {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Online';
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200';
+        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-500"></span> Offline';
+      }
+    }
+
+    /* ============================================================
+     * LOGIN & LOGOUT
+     * ============================================================ */
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const username = document.getElementById('loginUsername').value.trim();
+      const password = document.getElementById('loginPassword').value.trim();
+      const errBox = document.getElementById('loginError');
+      const btn = document.getElementById('btnLogin');
+
+      errBox.classList.add('hidden');
+      btn.disabled = true;
+      btn.innerHTML = '<span>Memeriksa...</span>';
+
+      try {
+        const res = await apiCall('loginUser', { username, password });
+        if (res && res.ok) {
+          currentUser = res.user;
+          localStorage.setItem(STORAGE_USER, JSON.stringify(currentUser));
+          enterApp();
+        } else {
+          errBox.textContent = (res && res.message) ? res.message : 'Login gagal.';
+          errBox.classList.remove('hidden');
+        }
+      } catch (err) {
+        errBox.textContent = 'Tidak dapat terhubung ke server: ' + err.message;
+        errBox.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span>Masuk ke Aplikasi</span> <i class="bi bi-arrow-right"></i>';
+      }
+    });
+
+    function enterApp() {
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('appView').classList.remove('hidden');
+      document.getElementById('userFullName').textContent = currentUser.nama || currentUser.username;
+      document.getElementById('userRoleBadge').textContent = currentUser.role || 'Viewer';
+
+      const isAdmin = String(currentUser.role).toLowerCase() === 'admin';
+      document.getElementById('secForm').style.display = isAdmin ? '' : 'none';
+      document.getElementById('btnTutupBuku').style.display = isAdmin ? '' : 'none';
+
+      applyMobileTabVisibility();
+      loadFromCacheFirst();
+      if (navigator.onLine) {
+        fetchInitialFromServer(activeYear);
+        syncPendingQueue(false);
+      }
+    }
+
+    function logoutUser() {
+      localStorage.removeItem(STORAGE_USER);
+      currentUser = null;
+      document.getElementById('appView').classList.add('hidden');
+      document.getElementById('loginView').classList.remove('hidden');
+      document.getElementById('loginPassword').value = '';
+    }
+
+    /* ============================================================
+     * LOAD DATA (OFFLINE CACHE + LIVE SYNC)
+     * ============================================================ */
+    function loadFromCacheFirst() {
+      try {
+        const cachedYears = localStorage.getItem(STORAGE_YEARS);
+        if (cachedYears) availableYears = JSON.parse(cachedYears);
+      } catch (e) {}
+      renderYearOptions();
+
+      try {
+        const raw = localStorage.getItem(STORAGE_CACHE_PREFIX + activeYear);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          transactionsData = parsed.transactions || [];
+          lastServerBalance = parsed.lastBalance || 0;
+          applyFilteredSummaryAndRender();
+        }
+      } catch (e) {}
+    }
+
+    async function fetchInitialFromServer(year) {
+      try {
+        const res = await apiCall('getInitialData', { year: year });
+        if (res && res.ok) {
+          availableYears = res.years || [year];
+          activeYear = res.activeYear || year;
+          transactionsData = res.transactions || [];
+          lastServerBalance = res.lastBalance || 0;
+
+          localStorage.setItem(STORAGE_YEARS, JSON.stringify(availableYears));
+          localStorage.setItem(STORAGE_CACHE_PREFIX + activeYear, JSON.stringify({
+            transactions: transactionsData,
+            lastBalance: lastServerBalance
+          }));
+
+          renderYearOptions();
+          applyFilteredSummaryAndRender();
+        }
+      } catch (err) {
+        showToast('Mode offline: menampilkan data tersimpan.', 'warning');
+      }
+    }
+
+    async function onFilterChange() {
+      activeYear = parseInt(document.getElementById('selectYear').value, 10);
+      activeMonth = document.getElementById('selectMonth').value;
+      loadFromCacheFirst();
+      if (navigator.onLine) {
+        await fetchInitialFromServer(activeYear);
+      }
+    }
+
+    function renderYearOptions() {
+      const sel = document.getElementById('selectYear');
+      sel.innerHTML = '';
+      availableYears.forEach(y => {
+        const opt = document.createElement('option');
+        opt.value = y;
+        opt.textContent = y;
+        if (y === activeYear) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    }
+
+    function getOfflineQueue() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_OFFLINE_QUEUE) || '[]');
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveOfflineQueue(q) {
+      localStorage.setItem(STORAGE_OFFLINE_QUEUE, JSON.stringify(q));
+      updatePendingBadge();
+    }
+
+    function updatePendingBadge() {
+      const q = getOfflineQueue();
+      const btn = document.getElementById('btnSyncOffline');
+      const countEl = document.getElementById('pendingCountBadge');
+      if (q.length > 0) {
+        btn.classList.remove('hidden');
+        btn.classList.add('inline-flex');
+        countEl.textContent = q.length;
+      } else {
+        btn.classList.add('hidden');
+        btn.classList.remove('inline-flex');
+      }
+    }
+
+    function applyFilteredSummaryAndRender() {
+      const queue = getOfflineQueue().filter(item => parseInt(item.year, 10) === activeYear);
+      let runningSaldo = lastServerBalance;
+
+      const offlineRows = queue.map((item, idx) => {
+        const out = Number(item.output) || 0;
+        const sisa = Number(item.sisaSetelah) || 0;
+        const inp = Math.max(0, out + sisa - runningSaldo);
+        runningSaldo = sisa;
+        return {
+          isOffline: true,
+          offlineIdx: idx,
+          no: '⏳',
+          tanggal: item.tanggal,
+          input: inp,
+          output: out,
+          sisa: sisa,
+          keterangan: item.keterangan || 'Menunggu Sinkronisasi'
+        };
+      });
+
+      const combined = [...transactionsData, ...offlineRows];
+      let totalIn = 0;
+      let totalOut = 0;
+
+      combined.forEach(r => {
+        if (activeMonth === 'ALL' || (r.tanggal && r.tanggal.split('-')[1] === activeMonth)) {
+          totalIn += Number(r.input) || 0;
+          totalOut += Number(r.output) || 0;
+        }
+      });
+
+      const currentSaldo = combined.length > 0 ? Number(combined[combined.length - 1].sisa) : 0;
+
+      document.getElementById('sumInput').textContent = formatRp(totalIn);
+      document.getElementById('sumOutput').textContent = formatRp(totalOut);
+      document.getElementById('sumSelisih').textContent = formatRp(totalIn - totalOut);
+      document.getElementById('sumSaldoAkhir').textContent = formatRp(currentSaldo);
+      document.getElementById('sumSaldoNote').textContent = 'Saldo berjalan tahun ' + activeYear;
+
+      updateSaldoSebelumnyaUI();
+      renderHistory();
+    }
+
+    function updateSaldoSebelumnyaUI() {
+      const editRow = document.getElementById('editRowNumber').value;
+      let saldoPrev = lastServerBalance;
+
+      if (editRow) {
+        const rNum = parseInt(editRow, 10);
+        const idx = transactionsData.findIndex(t => t.rowNumber === rNum);
+        saldoPrev = idx > 0 ? Number(transactionsData[idx - 1].sisa) : 0;
+      } else {
+        const queue = getOfflineQueue().filter(item => parseInt(item.year, 10) === activeYear);
+        if (queue.length > 0) {
+          saldoPrev = Number(queue[queue.length - 1].sisaSetelah) || 0;
+        }
+      }
+
+      document.getElementById('displaySaldoSebelumnya').textContent = formatRp(saldoPrev);
+      document.getElementById('displaySaldoSebelumnya').dataset.val = saldoPrev;
+      calculateAutoInputPreview();
+    }
+
+    /* ============================================================
+     * RENDER TABEL DESKTOP & KARTU MOBILE
+     * ============================================================ */
+    function renderHistory() {
+      const keyword = (document.getElementById('searchInput').value || '').toLowerCase().trim();
+      const queue = getOfflineQueue().filter(item => parseInt(item.year, 10) === activeYear);
+      let runningSaldo = lastServerBalance;
+
+      const offlineRows = queue.map((item) => {
+        const out = Number(item.output) || 0;
+        const sisa = Number(item.sisaSetelah) || 0;
+        const inp = Math.max(0, out + sisa - runningSaldo);
+        runningSaldo = sisa;
+        return {
+          isOffline: true,
+          no: '⏳',
+          tanggal: item.tanggal,
+          input: inp,
+          output: out,
+          sisa: sisa,
+          keterangan: item.keterangan || 'Menunggu Sinkronisasi'
+        };
+      });
+
+      const allRows = [...transactionsData, ...offlineRows].filter(r => {
+        if (activeMonth !== 'ALL' && r.tanggal && r.tanggal.split('-')[1] !== activeMonth) return false;
+        if (!keyword) return true;
+        return String(r.tanggal).toLowerCase().includes(keyword) || String(r.keterangan).toLowerCase().includes(keyword);
+      });
+
+      const monthText = document.getElementById('selectMonth').selectedOptions[0].textContent;
+      document.getElementById('historySubtitle').textContent =
+        `Tahun ${activeYear} • ${monthText} (${allRows.length} transaksi)`;
+      document.getElementById('printSubtitle').textContent =
+        `Periode: Tahun ${activeYear} (${monthText})`;
+
+      const tbody = document.getElementById('desktopTableBody');
+      const mobList = document.getElementById('mobileCardList');
+      const emptyEl = document.getElementById('emptyHistory');
+
+      tbody.innerHTML = '';
+      mobList.innerHTML = '';
+
+      if (allRows.length === 0) {
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+      emptyEl.classList.add('hidden');
+
+      const isAdmin = currentUser && String(currentUser.role).toLowerCase() === 'admin';
+
+      allRows.forEach(r => {
+        const safeKet = escapeHtml(r.keterangan || '');
+        const rowId = r.rowNumber || 0;
+
+        // Desktop Row
+        const tr = document.createElement('tr');
+        tr.className = r.isOffline ? 'bg-amber-50/60' : 'hover:bg-slate-50/80 transition';
+        tr.innerHTML = `
+          <td class="px-3 py-2.5 text-center font-bold text-slate-500">${r.no}</td>
+          <td class="px-3 py-2.5 font-semibold text-slate-800 whitespace-nowrap">${escapeHtml(r.tanggal)}</td>
+          <td class="px-3 py-2.5 text-right font-bold text-emerald-700 bg-emerald-50/40 whitespace-nowrap">${formatNum(r.input)}</td>
+          <td class="px-3 py-2.5 text-right font-bold text-rose-700 bg-rose-50/40 whitespace-nowrap">${formatNum(r.output)}</td>
+          <td class="px-3 py-2.5 text-right font-extrabold text-slate-900 whitespace-nowrap">${formatNum(r.sisa)}</td>
+          <td class="px-3 py-2.5">
+            ${r.isOffline
+              ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">⏳ Offline</span>`
+              : (isAdmin
+                ? `<div class="flex items-center gap-1.5">
+                    <input id="ket_desk_${rowId}" type="text" maxlength="50" value="${safeKet}" placeholder="Tulis keterangan..."
+                      oninput="onKetInput('desk', ${rowId})"
+                      onblur="saveInlineKeterangan('desk', ${rowId})"
+                      class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 focus:border-indigo-500 outline-none bg-white" />
+                    <button id="ketBtn_desk_${rowId}" type="button"
+                      onmousedown="event.preventDefault()"
+                      onclick="saveInlineKeterangan('desk', ${rowId}, true)"
+                      class="px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-600 hover:text-white text-slate-600 text-xs font-bold transition" title="Simpan Keterangan">
+                      ✓
+                    </button>
+                  </div>`
+                : `<span class="text-slate-700">${safeKet || '-'}</span>`)
+            }
+          </td>
+          <td class="no-print px-3 py-2.5 text-center whitespace-nowrap">
+            ${(!r.isOffline && isAdmin)
+              ? `<button onclick="startEdit(${rowId})" class="p-1.5 text-indigo-600 hover:bg-indigo-50 rounded-lg transition" title="Edit"><i class="bi bi-pencil-square"></i></button>
+                 <button onclick="confirmDelete(${rowId})" class="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg transition" title="Hapus"><i class="bi bi-trash"></i></button>`
+              : `<span class="text-[11px] text-slate-400">-</span>`
+            }
+          </td>
+        `;
+        tbody.appendChild(tr);
+
+        // Mobile Card
+        const card = document.createElement('div');
+        card.className = `rounded-2xl border p-3.5 space-y-2.5 ${r.isOffline ? 'bg-amber-50/70 border-amber-200' : 'bg-white border-slate-200'}`;
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-extrabold">#${r.no}</span>
+              <span class="text-xs font-bold text-slate-800">${escapeHtml(r.tanggal)}</span>
+              ${r.isOffline ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">⏳ Offline</span>' : ''}
+            </div>
+            ${(!r.isOffline && isAdmin)
+              ? `<div class="no-print flex items-center gap-1">
+                  <button onclick="startEdit(${rowId})" class="px-2 py-1 text-xs text-indigo-600 bg-indigo-50 rounded-lg font-bold"><i class="bi bi-pencil-square"></i></button>
+                  <button onclick="confirmDelete(${rowId})" class="px-2 py-1 text-xs text-rose-600 bg-rose-50 rounded-lg font-bold"><i class="bi bi-trash"></i></button>
+                </div>`
+              : ''
+            }
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 text-center bg-slate-50 rounded-xl p-2">
+            <div>
+              <div class="text-[10px] font-bold text-slate-400">INPUT</div>
+              <div class="text-xs font-extrabold text-emerald-600">${formatNum(r.input)}</div>
+            </div>
+            <div>
+              <div class="text-[10px] font-bold text-slate-400">OUT PUT</div>
+              <div class="text-xs font-extrabold text-rose-600">${formatNum(r.output)}</div>
+            </div>
+            <div>
+              <div class="text-[10px] font-bold text-slate-400">SISA</div>
+              <div class="text-xs font-extrabold text-slate-900">${formatNum(r.sisa)}</div>
+            </div>
+          </div>
+
+          ${!r.isOffline && isAdmin
+            ? `<div class="flex items-center gap-1.5">
+                <input id="ket_mob_${rowId}" type="text" maxlength="50" value="${safeKet}" placeholder="Keterangan (maks 50)..."
+                  oninput="onKetInput('mob', ${rowId})"
+                  onblur="saveInlineKeterangan('mob', ${rowId})"
+                  class="w-full px-3 py-2 text-base rounded-xl border border-slate-200 focus:border-indigo-500 outline-none bg-white" />
+                <button id="ketBtn_mob_${rowId}" type="button"
+                  onmousedown="event.preventDefault()"
+                  onclick="saveInlineKeterangan('mob', ${rowId}, true)"
+                  class="px-3 py-2 rounded-xl bg-indigo-50 text-indigo-700 font-bold text-sm">
+                  ✓
+                </button>
+              </div>`
+            : `<div class="text-xs text-slate-600">${safeKet || '-'}</div>`
+          }
+        `;
+        mobList.appendChild(card);
+      });
+    }
+
+    /* ============================================================
+     * INLINE KETERANGAN SYNC (DESKTOP & MOBILE)
+     * ============================================================ */
+    function onKetInput(prefix, rowNumber) {
+      const src = document.getElementById(`ket_${prefix}_${rowNumber}`);
+      const otherPrefix = prefix === 'desk' ? 'mob' : 'desk';
+      const other = document.getElementById(`ket_${otherPrefix}_${rowNumber}`);
+      if (src && other) other.value = src.value;
+    }
+
+    async function saveInlineKeterangan(prefix, rowNumber, forceToast = false) {
+      const input = document.getElementById(`ket_${prefix}_${rowNumber}`);
+      const btn = document.getElementById(`ketBtn_${prefix}_${rowNumber}`);
+      if (!input || savingKetRows[rowNumber]) return;
+
+      const newVal = input.value.trim().substring(0, 50);
+      const tx = transactionsData.find(t => t.rowNumber === rowNumber);
+      if (tx && tx.keterangan === newVal && !forceToast) return;
+
+      if (!navigator.onLine) {
+        showToast('Edit keterangan membutuhkan koneksi internet.', 'warning');
+        return;
+      }
+
+      savingKetRows[rowNumber] = true;
+      if (btn) btn.textContent = '⏳';
+
+      try {
+        const res = await apiCall('updateKeterangan', {
+          year: activeYear,
+          rowNumber: rowNumber,
+          keterangan: newVal
+        });
+        if (res && res.ok) {
+          if (tx) tx.keterangan = res.keterangan;
+          const otherPrefix = prefix === 'desk' ? 'mob' : 'desk';
+          const other = document.getElementById(`ket_${otherPrefix}_${rowNumber}`);
+          if (other) other.value = res.keterangan;
+          localStorage.setItem(STORAGE_CACHE_PREFIX + activeYear, JSON.stringify({
+            transactions: transactionsData,
+            lastBalance: lastServerBalance
+          }));
+          if (forceToast) showToast('Keterangan tersimpan.', 'success');
+        } else {
+          showToast(res.message || 'Gagal simpan keterangan.', 'error');
+        }
+      } catch (err) {
+        showToast('Gagal simpan keterangan: ' + err.message, 'error');
+      } finally {
+        if (btn) btn.textContent = '✓';
+        savingKetRows[rowNumber] = false;
+      }
+    }
+
+    /* ============================================================
+     * FORM TRANSAKSI & RUMUS OTOMATIS
+     * ============================================================ */
+    function onNumericInput(el) {
+      const raw = el.value.replace(/[^0-9]/g, '');
+      el.value = raw ? parseInt(raw, 10).toLocaleString('id-ID') : '';
+      calculateAutoInputPreview();
+    }
+
+    function parseInputMoney(id) {
+      const val = document.getElementById(id).value || '0';
+      return parseInt(val.replace(/[^0-9]/g, ''), 10) || 0;
+    }
+
+    function calculateAutoInputPreview() {
+      const saldoPrev = Number(document.getElementById('displaySaldoSebelumnya').dataset.val || 0);
+      const outPut = parseInputMoney('inputOutput');
+      const sisa = parseInputMoney('inputSisa');
+      const autoIn = outPut + sisa - saldoPrev;
+
+      const box = document.getElementById('autoInputBox');
+      const valEl = document.getElementById('previewAutoInput');
+      const hintEl = document.getElementById('autoInputHint');
+
+      valEl.textContent = (autoIn < 0 ? '-' : '') + formatRp(Math.abs(autoIn));
+      if (autoIn < 0) {
+        box.className = 'p-3.5 rounded-2xl bg-rose-50 border border-rose-200';
+        valEl.className = 'text-xl font-extrabold text-rose-700 mt-1';
+        hintEl.className = 'text-[11px] text-rose-600 mt-0.5';
+        hintEl.textContent = 'Sisa Saldo tidak boleh lebih kecil dari (Saldo Sebelumnya - Pengeluaran).';
+      } else {
+        box.className = 'p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200';
+        valEl.className = 'text-xl font-extrabold text-emerald-700 mt-1';
+        hintEl.className = 'text-[11px] text-emerald-700/80 mt-0.5';
+        hintEl.textContent = 'Dihitung otomatis: Out Put + Sisa Saldo - Saldo Sebelumnya';
+      }
+    }
+
+    document.getElementById('txForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const tanggal = document.getElementById('inputTanggal').value.trim();
+      const output = parseInputMoney('inputOutput');
+      const sisaSetelah = parseInputMoney('inputSisa');
+      const saldoPrev = Number(document.getElementById('displaySaldoSebelumnya').dataset.val || 0);
+      const editRow = document.getElementById('editRowNumber').value;
+
+      if (!tanggal) {
+        showToast('Tanggal wajib diisi.', 'error');
+        return;
+      }
+
+      if (output + sisaSetelah - saldoPrev < 0) {
+        showToast('Pemasukan otomatis tidak boleh negatif.', 'error');
+        return;
+      }
+
+      const payload = {
+        year: activeYear,
+        tanggal: tanggal,
+        output: output,
+        sisaSetelah: sisaSetelah,
+        keterangan: '',
+        receiptBase64: compressedReceiptBase64 || ''
+      };
+
+      if (!navigator.onLine) {
+        if (editRow) {
+          showToast('Edit transaksi butuh koneksi internet.', 'warning');
+          return;
+        }
+        const q = getOfflineQueue();
+        q.push({
+          year: activeYear,
+          tanggal: tanggal,
+          output: output,
+          sisaSetelah: sisaSetelah,
+          keterangan: 'Menunggu Sinkronisasi'
+        });
+        saveOfflineQueue(q);
+        resetForm();
+        applyFilteredSummaryAndRender();
+        showToast('Tersimpan di antrean offline HP.', 'warning');
+        if (window.innerWidth < 768) switchMobileTab('riwayat');
+        return;
+      }
+
+      const btn = document.getElementById('btnSubmitTx');
+      btn.disabled = true;
+      document.getElementById('btnSubmitLabel').textContent = 'Menyimpan...';
+
+      try {
+        let res;
+        if (editRow) {
+          payload.rowNumber = parseInt(editRow, 10);
+          res = await apiCall('updateTransaction', payload);
+        } else {
+          res = await apiCall('addTransaction', payload);
+        }
+
+        if (res && res.ok) {
+          showToast(res.message || 'Berhasil disimpan!', 'success');
+          resetForm();
+          await fetchInitialFromServer(activeYear);
+          if (window.innerWidth < 768) switchMobileTab('riwayat');
+        } else {
+          showToast((res && res.message) || 'Gagal menyimpan.', 'error');
+        }
+      } catch (err) {
+        showToast('Gagal koneksi ke server: ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        document.getElementById('btnSubmitLabel').textContent = editRow ? 'Perbarui Transaksi' : 'Simpan Transaksi';
+      }
+    });
+
+    function startEdit(rowNumber) {
+      const tx = transactionsData.find(t => t.rowNumber === rowNumber);
+      if (!tx) return;
+      document.getElementById('editRowNumber').value = rowNumber;
+      document.getElementById('formTitle').innerHTML = '<i class="bi bi-pencil-square text-amber-600"></i> <span>Edit Transaksi #' + tx.no + '</span>';
+      document.getElementById('btnCancelEdit').classList.remove('hidden');
+      document.getElementById('btnSubmitLabel').textContent = 'Perbarui Transaksi';
+
+      fpTanggal.setDate(tx.tanggal, true, 'd-m-Y');
+      document.getElementById('inputOutput').value = tx.output ? Number(tx.output).toLocaleString('id-ID') : '';
+      document.getElementById('inputSisa').value = tx.sisa ? Number(tx.sisa).toLocaleString('id-ID') : '0';
+
+      updateSaldoSebelumnyaUI();
+      if (window.innerWidth < 768) switchMobileTab('catat');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function resetForm() {
+      document.getElementById('editRowNumber').value = '';
+      document.getElementById('formTitle').innerHTML = '<i class="bi bi-plus-circle-fill text-indigo-600"></i> <span>Catat Transaksi Baru</span>';
+      document.getElementById('btnCancelEdit').classList.add('hidden');
+      document.getElementById('btnSubmitLabel').textContent = 'Simpan Transaksi';
+      fpTanggal.setDate(new Date(), true, 'd-m-Y');
+      document.getElementById('inputOutput').value = '';
+      document.getElementById('inputSisa').value = '';
+      clearStrukUpload();
+      updateSaldoSebelumnyaUI();
+    }
+
+    /* ============================================================
+     * DELETE & TUTUP BUKU (CUSTOM MODAL)
+     * ============================================================ */
+    function openConfirmModal(title, message, onOk) {
+      const modal = document.getElementById('modalConfirm');
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      modal.classList.remove('hidden');
+
+      const okBtn = document.getElementById('confirmOkBtn');
+      const cancelBtn = document.getElementById('confirmCancelBtn');
+
+      const cleanup = () => modal.classList.add('hidden');
+      cancelBtn.onclick = cleanup;
+      okBtn.onclick = async () => {
+        cleanup();
+        await onOk();
+      };
+    }
+
+    function confirmDelete(rowNumber) {
+      if (!navigator.onLine) {
+        showToast('Hapus transaksi butuh koneksi internet.', 'warning');
+        return;
+      }
+      openConfirmModal(
+        'Hapus Transaksi?',
+        'Data transaksi pada baris ini akan dihapus permanen dan saldo setelahnya akan dihitung ulang.',
+        async () => {
+          try {
+            const res = await apiCall('deleteTransaction', { year: activeYear, rowNumber });
+            if (res && res.ok) {
+              showToast('Transaksi dihapus.', 'success');
+              await fetchInitialFromServer(activeYear);
+            } else {
+              showToast(res.message || 'Gagal menghapus.', 'error');
+            }
+          } catch (err) {
+            showToast('Error: ' + err.message, 'error');
+          }
+        }
+      );
+    }
+
+    function confirmTutupBuku() {
+      if (!navigator.onLine) {
+        showToast('Tutup buku butuh koneksi internet.', 'warning');
+        return;
+      }
+      const nextYear = activeYear + 1;
+      openConfirmModal(
+        `Tutup Buku Tahun ${activeYear}?`,
+        `Saldo akhir tahun ${activeYear} akan dibawa sebagai Saldo Awal per 01-01-${nextYear} di sheet REKAP_${nextYear}.`,
+        async () => {
+          try {
+            const res = await apiCall('carryForwardToYear', { fromYear: activeYear, toYear: nextYear });
+            if (res && res.ok) {
+              showToast(res.message, 'success');
+              activeYear = nextYear;
+              await fetchInitialFromServer(nextYear);
+            } else {
+              showToast(res.message || 'Gagal tutup buku.', 'error');
+            }
+          } catch (err) {
+            showToast('Error: ' + err.message, 'error');
+          }
+        }
+      );
+    }
+
+    /* ============================================================
+     * SINKRONISASI OFFLINE QUEUE
+     * ============================================================ */
+    async function syncPendingQueue(manual = false) {
+      const queue = getOfflineQueue();
+      if (queue.length === 0) {
+        if (manual) showToast('Semua data sudah sinkron.', 'success');
+        return;
+      }
+      if (!navigator.onLine) {
+        if (manual) showToast('Masih offline. Sambungkan internet untuk sinkron.', 'warning');
+        return;
+      }
+
+      try {
+        showToast(`Menyinkronkan ${queue.length} transaksi...`, 'info');
+        const res = await apiCall('syncOfflineBatch', { items: queue });
+        if (res && res.syncedCount > 0) {
+          const remaining = (res.failed || []).map(f => f.item);
+          saveOfflineQueue(remaining);
+          await fetchInitialFromServer(activeYear);
+          showToast(`${res.syncedCount} transaksi berhasil disinkronkan!`, 'success');
+        } else if (res && res.failed && res.failed.length > 0) {
+          showToast('Sebagian transaksi gagal disinkronkan.', 'error');
+        }
+      } catch (err) {
+        showToast('Gagal sinkronisasi: ' + err.message, 'error');
+      }
+    }
+
+    /* ============================================================
+     * SCAN STRUK ATM (OCR TESSERACT + PDF.JS + KOMPRESI 150-300 KB)
+     * ============================================================ */
+    async function handleStrukUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const wrap = document.getElementById('ocrPreviewWrap');
+      const statusEl = document.getElementById('ocrStatusText');
+      const sizeEl = document.getElementById('ocrSizeText');
+      const thumb = document.getElementById('ocrThumb');
+
+      wrap.classList.remove('hidden');
+      statusEl.textContent = 'Membaca & mengompres struk...';
+      sizeEl.textContent = '';
+
+      try {
+        let sourceCanvas;
+        if (file.type === 'application/pdf') {
+          sourceCanvas = await renderPdfFirstPageToCanvas(file);
+        } else {
+          sourceCanvas = await loadImageFileToCanvas(file);
+        }
+
+        // Kompresi ke target 150 KB - 300 KB JPEG untuk arsip Drive
+        const compressed = await compressCanvasToRange(sourceCanvas, 150 * 1024, 300 * 1024);
+        compressedReceiptBase64 = compressed.dataUrl;
+        thumb.src = compressedReceiptBase64;
+        sizeEl.textContent = `Ukuran arsip: ${Math.round(compressed.byteSize / 1024)} KB (Siap ke Drive)`;
+
+        // Upscale & Filter kontras tinggi untuk dot-matrix struk ATM
+        const ocrCanvas = prepareCanvasForOcr(sourceCanvas);
+        statusEl.textContent = 'Mengenali teks struk ATM...';
+
+        const ocrRes = await Tesseract.recognize(ocrCanvas, 'ind+eng');
+        const parsed = parseAtmReceiptText(ocrRes.data.text || '');
+
+        let foundCount = 0;
+        if (parsed.tanggal) {
+          fpTanggal.setDate(parsed.tanggal, true, 'd-m-Y');
+          foundCount++;
+        }
+        if (parsed.output !== null) {
+          document.getElementById('inputOutput').value = parsed.output.toLocaleString('id-ID');
+          foundCount++;
+        }
+        if (parsed.saldo !== null) {
+          document.getElementById('inputSisa').value = parsed.saldo.toLocaleString('id-ID');
+          foundCount++;
+        }
+
+        calculateAutoInputPreview();
+        statusEl.textContent = `Struk terbaca (${foundCount}/3 data). Cek & klik Simpan.`;
+        showToast(`OCR selesai (${foundCount}/3 data ditemukan).`, foundCount >= 2 ? 'success' : 'warning');
+      } catch (err) {
+        statusEl.textContent = 'Gagal membaca struk.';
+        showToast('Gagal memproses struk: ' + err.message, 'error');
+      }
+    }
+
+    function clearStrukUpload() {
+      compressedReceiptBase64 = '';
+      document.getElementById('inputStrukFile').value = '';
+      document.getElementById('ocrPreviewWrap').classList.add('hidden');
+      document.getElementById('ocrThumb').src = '';
+    }
+
+    function loadImageFileToCanvas(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const c = document.createElement('canvas');
+            c.width = img.width;
+            c.height = img.height;
+            c.getContext('2d').drawImage(img, 0, 0);
+            resolve(c);
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function renderPdfFirstPageToCanvas(file) {
+      const arrayBuf = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuf }).promise;
+      const page = await pdf.getPage(1);
+      const viewport = page.getViewport({ scale: 2.0 });
+      const c = document.createElement('canvas');
+      c.width = viewport.width;
+      c.height = viewport.height;
+      await page.render({ canvasContext: c.getContext('2d'), viewport: viewport }).promise;
+      return c;
+    }
+
+    function prepareCanvasForOcr(src) {
+      const minW = 1800;
+      const scale = src.width < minW ? (minW / src.width) : 1;
+      const c = document.createElement('canvas');
+      c.width = Math.round(src.width * scale);
+      c.height = Math.round(src.height * scale);
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.filter = 'grayscale(100%) brightness(88%) contrast(220%)';
+      ctx.drawImage(src, 0, 0, c.width, c.height);
+      return c;
+    }
+
+    async function compressCanvasToRange(srcCanvas, minBytes, maxBytes) {
+      let scale = 1;
+      if (srcCanvas.width > 1600) scale = 1600 / srcCanvas.width;
+
+      for (let step = 0; step < 6; step++) {
+        const c = document.createElement('canvas');
+        c.width = Math.max(400, Math.round(srcCanvas.width * scale));
+        c.height = Math.max(400, Math.round(srcCanvas.height * scale));
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(srcCanvas, 0, 0, c.width, c.height);
+
+        let low = 0.25, high = 0.96, bestUrl = c.toDataURL('image/jpeg', 0.8), bestBytes = dataUrlBytes(bestUrl);
+        for (let i = 0; i < 6; i++) {
+          const mid = (low + high) / 2;
+          const url = c.toDataURL('image/jpeg', mid);
+          const sz = dataUrlBytes(url);
+          if (sz >= minBytes && sz <= maxBytes) {
+            return { dataUrl: url, byteSize: sz };
+          }
+          bestUrl = url;
+          bestBytes = sz;
+          if (sz > maxBytes) high = mid;
+          else low = mid;
+        }
+        if (bestBytes >= minBytes && bestBytes <= maxBytes) {
+          return { dataUrl: bestUrl, byteSize: bestBytes };
+        }
+        if (bestBytes > maxBytes) scale *= 0.8;
+        else scale *= 1.25;
+      }
+
+      const fallbackUrl = srcCanvas.toDataURL('image/jpeg', 0.75);
+      return { dataUrl: fallbackUrl, byteSize: dataUrlBytes(fallbackUrl) };
+    }
+
+    function dataUrlBytes(dataUrl) {
+      const b64 = dataUrl.split(',')[1] || '';
+      return Math.floor((b64.length * 3) / 4);
+    }
+
+    function parseAtmReceiptText(rawText) {
+      const text = rawText.toUpperCase();
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+
+      // 1. Tanggal dd/mm/yyyy atau dd-mm-yyyy
+      let tanggal = null;
+      const dateMatch = text.match(/(\d{2})[\/\-](\d{2})[\/\-](20\d{2})/);
+      if (dateMatch) {
+        tanggal = `${dateMatch[1]}-${dateMatch[2]}-${dateMatch[3]}`;
+      }
+
+      const extractAmount = (line) => {
+        const m = line.match(/(?:RP\.?\s*)?(\d{1,3}(?:[.,]\d{3})+|\d{5,})(?:[.,]\d{2})?/i);
+        if (!m) return null;
+        const clean = m[1].replace(/[.,]/g, '');
+        const num = parseInt(clean, 10);
+        return isNaN(num) ? null : num;
+      };
+
+      let output = null;
+      let saldo = null;
+      let saldoLineIdx = -1;
+
+      lines.forEach((line, idx) => {
+        if (/PENGAMBILAN|TARIK|JUMLAH|NOMINAL|PENARIKAN/.test(line) && output === null) {
+          const v = extractAmount(line);
+          if (v !== null) output = v;
+        }
+        if (/SALDO/.test(line) && saldo === null) {
+          const v = extractAmount(line);
+          if (v !== null) {
+            saldo = v;
+            saldoLineIdx = idx;
+          }
+        }
+      });
+
+      // Fallback jika label "PENGAMBILAN UANG" blur tapi nominal di atas baris SALDO terbaca
+      if (output === null && saldoLineIdx > 0) {
+        for (let i = saldoLineIdx - 1; i >= Math.max(0, saldoLineIdx - 3); i--) {
+          if (!/KARTU|RESI|ATM|HUBUNGI/.test(lines[i])) {
+            const v = extractAmount(lines[i]);
+            if (v !== null && v >= 50000) {
+              output = v;
+              break;
+            }
+          }
+        }
+      }
+
+      return { tanggal, output, saldo };
+    }
+
+    /* ============================================================
+     * MOBILE TAB NAVIGATION & PRINT
+     * ============================================================ */
+    function switchMobileTab(tab) {
+      activeMobileTab = tab;
+      applyMobileTabVisibility();
+    }
+
+    function applyMobileTabVisibility() {
+      const secForm = document.getElementById('secForm');
+      const secHistory = document.getElementById('secHistory');
+      const navCatat = document.getElementById('navCatat');
+      const navRiwayat = document.getElementById('navRiwayat');
+      const isAdmin = currentUser && String(currentUser.role).toLowerCase() === 'admin';
+
+      if (window.innerWidth >= 768) {
+        secForm.classList.remove('hidden');
+        secHistory.classList.remove('hidden');
+        if (!isAdmin) secForm.classList.add('hidden');
+        return;
+      }
+
+      if (!isAdmin) activeMobileTab = 'riwayat';
+
+      if (activeMobileTab === 'catat') {
+        secForm.classList.remove('hidden');
+        secHistory.classList.add('hidden');
+        navCatat.className = 'flex flex-col items-center gap-0.5 px-4 py-1 rounded-xl text-indigo-600 font-bold text-[11px]';
+        navRiwayat.className = 'flex flex-col items-center gap-0.5 px-4 py-1 rounded-xl text-slate-500 font-semibold text-[11px]';
+      } else {
+        secForm.classList.add('hidden');
+        secHistory.classList.remove('hidden');
+        navCatat.className = 'flex flex-col items-center gap-0.5 px-4 py-1 rounded-xl text-slate-500 font-semibold text-[11px]';
+        navRiwayat.className = 'flex flex-col items-center gap-0.5 px-4 py-1 rounded-xl text-indigo-600 font-bold text-[11px]';
+      }
+    }
+
+    window.addEventListener('resize', applyMobileTabVisibility);
+
+    function printPdf() {
+      if (window.innerWidth < 768) switchMobileTab('riwayat');
+      setTimeout(() => window.print(), 150);
+    }
+
+    /* ============================================================
+     * UTILITIES
+     * ============================================================ */
+    function formatNum(n) {
+      return (Number(n) || 0).toLocaleString('id-ID');
+    }
+
+    function formatRp(n) {
+      return 'Rp ' + formatNum(n);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    let toastTimer = null;
+    function showToast(msg, type = 'info') {
+      const box = document.getElementById('toastBox');
+      const colors = {
+        success: 'bg-emerald-600',
+        error: 'bg-rose-600',
+        warning: 'bg-amber-600',
+        info: 'bg-slate-800'
+      };
+      box.className = `no-print fixed top-5 right-5 z-50 max-w-xs px-4 py-3 rounded-2xl shadow-xl text-xs font-bold text-white flex items-center gap-2.5 ${colors[type] || colors.info}`;
+      box.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.add('hidden'), 3500);
+    }
+  </script>
+</body>
+</html>
